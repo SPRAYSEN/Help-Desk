@@ -1,0 +1,27 @@
+# ДЕМОНСТРАЦИОННЫЙ стенд: отдельная БД (том pgdata_demo), порт 8001, признак ZIP_DEMO=1.
+# Запуск:  docker compose -f docker-compose.demo.yml -p zipdemo up -d
+# Данные рабочей системы (docker-compose.yml, порт 8000) не затрагиваются.
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: hd, POSTGRES_PASSWORD: hd, POSTGRES_DB: helpdesk_demo}
+    volumes: [pgdata_demo:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "hd", "-d", "helpdesk_demo"], interval: 3s, retries: 15}
+  api:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes: [".:/app"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://hd:hd@db/helpdesk_demo
+      SECRET: demo-only-secret-not-for-production
+      ADMIN_PASSWORD: demo-admin-2026      # вход: admin / demo-admin-2026
+      ZIP_DEMO: "1"                        # сервер сообщает, что это демо-база (скрипт seed_demo.py требует этого)
+    command: sh -c "pip install --no-cache-dir -r requirements-api.txt && uvicorn api:app --host 0.0.0.0 --port 8000"
+    ports: ["127.0.0.1:8001:8000"]
+    depends_on: {db: {condition: service_healthy}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 30
+      start_period: 90s
+volumes: {pgdata_demo: }

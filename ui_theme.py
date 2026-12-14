@@ -7,12 +7,12 @@ PALETTES = {
                   disabled="#98A2B3",
                   marks={"low": ("#FDECEA", "#8A1C12"), "danger": ("#FDECEA", "#8A1C12"), "warn": ("#FEF4E0", "#8A4B08"),
                          "ok": ("#E7F6EC", "#05603A"), "info": ("#E6EEFC", "#1B46A0"), "muted": (None, "#8A94A6")}),
-    "dark": dict(bg="#12161D", card="#1B212B", border="#2E3744", text="#E6EAF2", muted="#9AA6B8", accent="#5B8DEF",
-                 accent_hover="#7AA3F5", accent_soft="#22325A", on_accent="#0E1624", header="#222A36", alt="#1F2631",
-                 select="#2B3F6B", select_text="#FFFFFF", danger="#F97066", danger_soft="#3B1D1B", input="#161B23",
-                 disabled="#667085",
-                 marks={"low": ("#3B1D1B", "#FDA29B"), "danger": ("#3B1D1B", "#FDA29B"), "warn": ("#3A2A12", "#FEC84B"),
-                        "ok": ("#14301F", "#6CE9A6"), "info": ("#22325A", "#9DBBF8"), "muted": (None, "#7C8798")}),
+    "dark": dict(bg="#000000", card="#0D0C11", border="#1C1B1E", text="#FFFFFF", muted="#9B98A8", accent="#14F195",
+                 accent_hover="#6BFFC4", accent_soft="#0E2A21", on_accent="#000000", header="#121117", alt="#09090C",
+                 select="#2A1A4D", select_text="#FFFFFF", danger="#FF6B8A", danger_soft="#2A0F18", input="#0A0A0E",
+                 disabled="#5B5868", violet="#9945FF",
+                 marks={"low": ("#2A0F18", "#FF9DB3"), "danger": ("#2A0F18", "#FF9DB3"), "warn": ("#2B2110", "#FFD27A"),
+                        "ok": ("#0E2A21", "#14F195"), "info": ("#241545", "#C3A1FF"), "muted": (None, "#7C798A")}),
 }
 
 
@@ -35,7 +35,9 @@ QLabel#Empty {{ color: {p['muted']}; font-size: {base_pt + 1}pt; padding: 30px; 
 QFrame#TopBar QLabel#Demo {{ background: #FEF4E0; color: #8A4B08; border-radius: 4px; padding: 2px 10px; font-weight: 600; }}
 QFrame#TopBar {{ background: {p['card']}; border-bottom: 1px solid {p['border']}; }}
 QFrame#TopBar QLabel {{ background: transparent; }}
-QLabel#AppTitle {{ font-size: {base_pt + 3}pt; font-weight: 700; color: {p['accent']}; }}
+QLabel#AppTitle {{ font-size: {base_pt + 3}pt; font-weight: 700; letter-spacing: 1px; color: {p['accent']}; }}
+QFrame#TopBar {{ border-bottom: 1px solid {p['border']}; }}
+QStatusBar::item {{ border: none; }}
 QFrame#Card, QFrame#Block {{ background: {p['card']}; border: 1px solid {p['border']}; border-radius: 8px; }}
 QFrame#Card QLabel, QFrame#Block QLabel {{ background: transparent; }}
 QListWidget#Nav {{ background: {p['card']}; border: none; border-right: 1px solid {p['border']}; outline: 0; padding: 8px 6px; }}
@@ -68,6 +70,19 @@ QLineEdit:focus, QComboBox:focus, QDoubleSpinBox:focus, QSpinBox:focus, QDateEdi
     border: 1px solid {p['accent']}; }}
 QComboBox QAbstractItemView {{ background: {p['card']}; border: 1px solid {p['border']}; selection-background-color: {p['select']};
                                selection-color: {p['select_text']}; }}
+QMenuBar {{ background: {p['bg']}; border-bottom: 1px solid {p['border']}; padding: 2px 8px; }}
+QMenuBar::item {{ background: transparent; padding: 6px 14px; border-radius: 6px; }}
+QMenuBar::item:selected {{ background: {p['accent_soft']}; color: {p['accent']}; }}
+QMenu {{ background: {p['card']}; border: 1px solid {p['border']}; padding: 6px; }}
+QMenu::item {{ padding: 7px 28px 7px 18px; border-radius: 5px; }}
+QMenu::item:selected {{ background: {p['accent_soft']}; color: {p['accent']}; }}
+QMenu::separator {{ height: 1px; background: {p['border']}; margin: 5px 8px; }}
+QTabWidget#Workspace::pane {{ border: none; border-top: 1px solid {p['border']}; }}
+QTabWidget#Workspace > QTabBar::tab {{ background: {p['header']}; border: 1px solid {p['border']}; border-bottom: none;
+    border-top-left-radius: 8px; border-top-right-radius: 8px; padding: 8px 14px; margin: 6px 2px 0 0; color: {p['muted']}; }}
+QTabWidget#Workspace > QTabBar::tab:selected {{ background: {p['bg']}; color: {p['text']}; border-top: 2px solid {p['accent']}; font-weight: 600; }}
+QTabWidget#Workspace > QTabBar::tab:hover {{ color: {p['text']}; }}
+QTabBar::close-button {{ subcontrol-position: right; margin-left: 6px; }}
 QTabWidget::pane {{ border: none; top: -1px; }}
 QTabBar::tab {{ background: transparent; padding: 9px 18px; margin-right: 2px; color: {p['muted']}; border-bottom: 2px solid transparent; }}
 QTabBar::tab:selected {{ color: {p['accent']}; border-bottom: 2px solid {p['accent']}; font-weight: 600; }}

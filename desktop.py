@@ -431,7 +431,7 @@ class Window(QMainWindow):
         super().__init__()
         self.me, self.settings, self.logout_requested, self.connected, self.pages, self.keys = me, settings, False, True, [], []
         STATE.win = self
-        self.setWindowTitle(f"{APP_TITLE} — {me['full_name']} ({ROLE_LABELS.get(me['role'], me['role'])})"); self.setMinimumSize(980, 600)
+        self.setWindowTitle(f"{APP_TITLE} — {me['full_name']} ({ROLE_LABELS.get(me['role'], me['role'])})"); self.setMinimumSize(1000, 600)
         root = QWidget(); self.setCentralWidget(root); v = QVBoxLayout(root); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(0)
         top = QFrame(); top.setObjectName("TopBar"); h = QHBoxLayout(top); h.setContentsMargins(18, 8, 18, 8)
         title = QLabel(APP_TITLE); title.setObjectName("AppTitle"); h.addWidget(title)
@@ -439,41 +439,71 @@ class Window(QMainWindow):
         h.addStretch()
         self.conn = QLabel("● Подключение…"); self.conn.setToolTip(f"Сервер: {BASE_URL}"); h.addWidget(self.conn)
         who = QLabel(f"{me['full_name']} · {ROLE_LABELS.get(me['role'], me['role'])}"); who.setToolTip("Текущий пользователь и его роль."); h.addWidget(who)
-        self.theme_btn = QPushButton(); self.theme_btn.setToolTip("Переключает светлую и тёмную тему оформления."); self.theme_btn.clicked.connect(self.toggle_theme); h.addWidget(self.theme_btn)
-        for text, tip, fn in (("Сменить пароль", "Изменяет пароль вашей учётной записи.", lambda: self.act(self.change_password)),
-                              ("Выйти", "Завершает сеанс и возвращает на экран входа.", self.logout)):
-            b = QPushButton(text); b.setToolTip(tip); b.clicked.connect(fn); h.addWidget(b)
         v.addWidget(top)
-        body = QHBoxLayout(); body.setSpacing(0); v.addLayout(body, 1)
-        self.nav = QListWidget(); self.nav.setObjectName("Nav"); self.nav.setMinimumWidth(220); self.nav.setMaximumWidth(290); self.nav.setFocusPolicy(Qt.NoFocus); body.addWidget(self.nav)
-        self.stack = QStackedWidget(); body.addWidget(self.stack, 1)
-        for key, label, roles, factory in build_pages(self):
-            if me["role"] in roles:
-                page = factory(self); self.pages.append(page); self.keys.append(key); self.stack.addWidget(page); self.nav.addItem(QListWidgetItem(label))
-        self.nav.currentRowChanged.connect(self.on_nav)
+        self.defs = {key: (label, roles, factory) for key, label, roles, factory in build_pages(self) if me["role"] in roles}
+        self.opened = {}
+        self.tabs = QTabWidget(); self.tabs.setObjectName("Workspace"); self.tabs.setTabsClosable(True); self.tabs.setMovable(True)
+        self.tabs.setDocumentMode(True); v.addWidget(self.tabs, 1)
+        self.tabs.tabCloseRequested.connect(self.close_page); self.tabs.currentChanged.connect(self.on_tab)
+        self.build_menu()
+        self.open_page("home")
         self.statusBar().showMessage("Готово")
         QShortcut(QKeySequence(Qt.Key_F11), self, self.toggle_fullscreen)
         QShortcut(QKeySequence(Qt.Key_Escape), self, self.leave_fullscreen)
-        self.apply_theme(settings.value("theme", "light") if settings else "light", reload=False)
-        self.nav.setCurrentRow(0)
+        self.apply_theme(settings.value("theme", "dark") if settings else "dark", reload=False)
         self.timer = QTimer(self); self.timer.timeout.connect(self.ping); self.timer.start(10000); self.ping()
         CACHE.invalidate()
 
-    # -- навигация и обновление
-    def on_nav(self, row):
-        if row >= 0:
-            self.stack.setCurrentIndex(row); self.pages[row].activate()
+    # -- меню и рабочие вкладки
+    MENU = (("Файл", ()), ("Склад", ("materials", "places", "stock")), ("Операции", ("requests", "receipts", "reserve", "issues", "transfers")),
+            ("Контроль", ("inventory", "journal")), ("Отчёты", ("reports",)), ("Администрирование", ("users",)), ("Справка", ("help",)))
+
+    def build_menu(self):
+        bar = self.menuBar()
+        for title, keys in self.MENU:
+            keys = [k for k in keys if k in self.defs]
+            if title != "Файл" and not keys:
+                continue
+            m = bar.addMenu(title)
+            for k in keys:
+                m.addAction(self.defs[k][0], lambda k=k: self.open_page(k))
+            if title == "Файл":
+                m.addAction("Главная", lambda: self.open_page("home"))
+                m.addSeparator()
+                self.theme_act = m.addAction("", self.toggle_theme)
+                m.addAction("Полноэкранный режим\tF11", self.toggle_fullscreen)
+                m.addAction("Сменить пароль…", lambda: self.act(self.change_password))
+                m.addSeparator(); m.addAction("Выйти", self.logout)
+
+    def open_page(self, key):
+        if key not in self.defs:
+            return
+        if key not in self.opened:
+            page = self.defs[key][2](self); page.key = key; self.opened[key] = page
+            i = self.tabs.addTab(page, self.defs[key][0])
+            if key == "home":  # главная вкладка не закрывается
+                self.tabs.tabBar().setTabButton(i, QTabBar.RightSide, None); self.tabs.tabBar().moveTab(i, 0)
+        self.tabs.setCurrentWidget(self.opened[key])
+
+    def close_page(self, i):
+        page = self.tabs.widget(i)
+        if getattr(page, "key", "") != "home":
+            self.tabs.removeTab(i); self.opened.pop(page.key, None); page.deleteLater()
+
+    def on_tab(self, i):
+        if i >= 0:
+            self.tabs.widget(i).activate()
 
     def go_to(self, key):
-        if key in self.keys:
-            self.nav.setCurrentRow(self.keys.index(key))
+        self.open_page(key)
 
     def invalidate(self):
-        """После любого изменения данных: страницы помечаются устаревшими, видимая обновляется сразу."""
+        """После любого изменения данных: открытые вкладки помечаются устаревшими, видимая обновляется сразу."""
         CACHE.invalidate()
-        for p in self.pages:
+        for p in self.opened.values():
             p.invalidate()
-        self.pages[self.stack.currentIndex()].activate()
+        if self.tabs.currentWidget() is not None:
+            self.tabs.currentWidget().activate()
 
     # -- ошибки и состояние
     def act(self, fn):
@@ -505,7 +535,7 @@ class Window(QMainWindow):
         was = self.connected
         self.connected = ok
         self.conn.setText("● Сервер подключён" if ok else "● Нет связи с сервером")
-        self.conn.setStyleSheet(f"color:{'#067647' if ok else STATE.palette['danger']};font-weight:600;")
+        self.conn.setStyleSheet(f"color:{STATE.palette['accent'] if ok else STATE.palette['danger']};font-weight:600;")
         if demo is not None:
             self.demo.setVisible(bool(demo))
         if ok and not was:  # связь восстановилась — обновляем данные
@@ -515,7 +545,7 @@ class Window(QMainWindow):
     def apply_theme(self, name, reload=True):
         STATE.palette = PALETTES[name]; self.theme_name = name
         QApplication.instance().setStyleSheet(stylesheet(STATE.palette))
-        self.theme_btn.setText("Тёмная тема" if name == "light" else "Светлая тема")
+        self.theme_act.setText("Включить тёмную тему" if name == "light" else "Включить светлую тему")
         if self.settings:
             self.settings.setValue("theme", name)
         self.set_conn(self.connected)

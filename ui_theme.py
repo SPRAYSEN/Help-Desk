@@ -17,6 +17,7 @@ PALETTES = {
 
 
 def stylesheet(p: dict, base_pt: float = 11) -> str:
+    v = p.get("violet", p["accent"])
     return f"""
 * {{ font-size: {base_pt}pt; }}
 QWidget {{ background: {p['bg']}; color: {p['text']}; }}
@@ -40,6 +41,10 @@ QFrame#TopBar {{ border-bottom: 1px solid {p['border']}; }}
 QStatusBar::item {{ border: none; }}
 QFrame#Card, QFrame#Block {{ background: {p['card']}; border: 1px solid {p['border']}; border-radius: 8px; }}
 QFrame#Card QLabel, QFrame#Block QLabel {{ background: transparent; }}
+QFrame#Card {{ border-top: 2px solid {v}; }}
+QLabel#CardValue {{ color: {p['accent']}; }}
+QFrame#Block QLabel#BlockTitle {{ color: {p['text']}; letter-spacing: 0.5px; }}
+QHeaderView::section {{ border-bottom: 2px solid {v}; }}
 QListWidget#Nav {{ background: {p['card']}; border: none; border-right: 1px solid {p['border']}; outline: 0; padding: 8px 6px; }}
 QListWidget#Nav::item {{ padding: 10px 14px; margin: 1px 0; border-radius: 6px; color: {p['text']}; }}
 QListWidget#Nav::item:hover {{ background: {p['header']}; }}

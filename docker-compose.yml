@@ -14,7 +14,7 @@ services:
       SECRET: ${SECRET:-dev-secret-change-me}      # ключ подписи токенов
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}          # пусто → admin/admin123 с обязательной сменой при первом входе
     command: sh -c "pip install --no-cache-dir -r requirements-api.txt && uvicorn api:app --host 0.0.0.0 --port 8000"
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["8000:8000"]
     depends_on: {db: {condition: service_healthy}}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]

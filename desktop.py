@@ -440,6 +440,7 @@ class Window(QMainWindow):
         self.conn = QLabel("● Подключение…"); self.conn.setToolTip(f"Сервер: {BASE_URL}"); h.addWidget(self.conn)
         who = QLabel(f"{me['full_name']} · {ROLE_LABELS.get(me['role'], me['role'])}"); who.setToolTip("Текущий пользователь и его роль."); h.addWidget(who)
         v.addWidget(top)
+        self.glow = QFrame(); self.glow.setFixedHeight(2); v.addWidget(self.glow)
         self.defs = {key: (label, roles, factory) for key, label, roles, factory in build_pages(self) if me["role"] in roles}
         self.opened = {}
         self.tabs = QTabWidget(); self.tabs.setObjectName("Workspace"); self.tabs.setTabsClosable(True); self.tabs.setMovable(True)
@@ -450,7 +451,7 @@ class Window(QMainWindow):
         self.statusBar().showMessage("Готово")
         QShortcut(QKeySequence(Qt.Key_F11), self, self.toggle_fullscreen)
         QShortcut(QKeySequence(Qt.Key_Escape), self, self.leave_fullscreen)
-        self.apply_theme(settings.value("theme", "dark") if settings else "dark", reload=False)
+        self.apply_theme(settings.value("theme_v2", "dark") if settings else "dark", reload=False)
         self.timer = QTimer(self); self.timer.timeout.connect(self.ping); self.timer.start(10000); self.ping()
         CACHE.invalidate()
 
@@ -545,9 +546,10 @@ class Window(QMainWindow):
     def apply_theme(self, name, reload=True):
         STATE.palette = PALETTES[name]; self.theme_name = name
         QApplication.instance().setStyleSheet(stylesheet(STATE.palette))
+        self.glow.setStyleSheet(f"background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {STATE.palette['accent']}, stop:1 {STATE.palette.get('violet', STATE.palette['accent'])});")
         self.theme_act.setText("Включить тёмную тему" if name == "light" else "Включить светлую тему")
         if self.settings:
-            self.settings.setValue("theme", name)
+            self.settings.setValue("theme_v2", name)
         self.set_conn(self.connected)
         if reload:
             self.invalidate()
